@@ -1,26 +1,64 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-pikBlue: #03a9f4;
+  --color-pikBlueAccent: #2979ff;
+  --color-pikIndigo: #6610f2;
+  --color-pikPurple: #9c27b0;
+  --color-pikPurpleAlt: #7e57c2;
+  --color-pikPink: #e83e8c;
+  --color-pikRed: #ED5564;
+  --color-pikRedAlt: #c62828;
+  --color-pikOrange: #fd7e14;
+  --color-pikYellow: #FCCE54;
+  --color-pikGreen: #7dc855;
+  --color-pikDarkGreen: #4caf50;
+  --color-pikTeal: #20c997;
+  --color-pikTealAlt: #26a69a;
+  --color-pikCyan: #78BCEE;
+
+  --color-pikWhite: #ffffff;
+  --color-pikGray: #6c757d;
+  --color-pikGrayDark: #343a40;
+  --color-pikGrayDarkAlt: #5a6268;
+
+  --color-pikPrimary: #03a9f4;
+  --color-pikSecondary: #6c757d;
+  --color-pikSuccess: #7dc855;
+  --color-pikInfo: #78BCEE;
+  --color-pikWarning: #FCCE54;
+  --color-pikDanger: #ED5564;
+
+  --color-pikLight: #f8f9fa;
+  --color-pikDark: #272C33;
+  --color-pikDarkAlt: #1f242b;
+  --color-pikBody: #86939e;
+  --color-pikLime: #cddc39;
+  --color-pikBrown: #795548;
+  --color-pikLightAlt: #f5f8fa;
+  --color-pikBorder: #e1e8ee;
+  --color-pikGrayAlt: #e9ecef;
+  --color-pikDeepGray: #606676;
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: var(--color-pikLightAlt);
+  --foreground: var(--color-pikGrayDark);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+:root.dark {
+  --background: var(--color-pikDark);
+  --foreground: var(--color-pikWhite);
 }
 
 body {
-  background: var(--background);
+  background-color: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
