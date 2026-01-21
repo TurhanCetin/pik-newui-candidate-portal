@@ -12,7 +12,7 @@ function parseJwtExpiry(token) {
         .map(function (c) {
           return "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2);
         })
-        .join("")
+        .join(""),
     );
     return JSON.parse(jsonPayload).exp * 1000;
   } catch (e) {
@@ -21,28 +21,45 @@ function parseJwtExpiry(token) {
 }
 
 async function refreshAccessToken(token) {
-  console.log("çalıştı");
+  console.log("🔄 Attempting to refresh access token...");
+
   try {
-    const response = await api.post("/account/RefreshToken", {
-      refresh_token: token.refreshToken,
+    const response = await api.get("/account/RefreshToken", {
+      params: {
+        refreshToken: token.refreshToken,
+      },
     });
 
     const data = response.data;
 
-    console.log(data);
+    if (!data.access_token) {
+      throw new Error("No access token in refresh response");
+    }
+
+    const newExpiry = parseJwtExpiry(data.access_token);
+    console.log(
+      "✅ Token refreshed successfully! New expiry:",
+      new Date(newExpiry).toLocaleString(),
+    );
 
     return {
       ...token,
       accessToken: data.access_token,
-      accessTokenExpires: parseJwtExpiry(data.access_token),
+      accessTokenExpires: newExpiry,
       refreshToken: data.refresh_token ?? token.refreshToken,
+      error: undefined, // Clear any previous errors
     };
   } catch (error) {
     console.error(
-      "Token Yenileme Hatası:",
-      error.response?.data || error.message
+      "❌ Token refresh failed:",
+      error.response?.data || error.message,
     );
-    return { ...token, error: "RefreshAccessTokenError" };
+
+    // Return token with error flag
+    return {
+      ...token,
+      error: "RefreshAccessTokenError",
+    };
   }
 }
 
@@ -72,7 +89,7 @@ export const authOptions = {
         } catch (error) {
           console.error("Authorize Error:", error);
           throw new Error(
-            error.response?.data?.message || "Giriş bilgileri hatalı!"
+            error.response?.data?.message || "Giriş bilgileri hatalı!",
           );
         }
       },
@@ -80,13 +97,18 @@ export const authOptions = {
   ],
   callbacks: {
     async jwt({ token, user }) {
-      console.log("Şu an:", Date.now());
-      console.log("Token Bitiş:", token.accessTokenExpires);
+      // Initial sign in
       if (user) {
+        const accessTokenExpires = parseJwtExpiry(user.access_token);
+        console.log(
+          "🔐 New login - Token expires at:",
+          new Date(accessTokenExpires).toLocaleString(),
+        );
+
         return {
           accessToken: user.access_token,
           refreshToken: user.refresh_token,
-          accessTokenExpires: parseJwtExpiry(user.access_token),
+          accessTokenExpires,
           user_id: user.user_id,
           display_name: user.display_name,
           customer_id: user.customer_id,
@@ -94,11 +116,27 @@ export const authOptions = {
         };
       }
 
-      if (Date.now() < token.accessTokenExpires) {
+      // Add 5-minute buffer before expiry
+      const BUFFER_TIME = 5 * 60 * 1000; // 5 minutes
+      const now = Date.now();
+      const timeUntilExpiry = token.accessTokenExpires - now;
+
+      // Token is still valid (with buffer)
+      if (now < token.accessTokenExpires - BUFFER_TIME) {
+        console.log(
+          `✅ Token valid for ${Math.floor(timeUntilExpiry / 60000)} more minutes`,
+        );
         return token;
       }
 
-      console.log("Access Token süresi doldu, yenileniyor...");
+      // Token will expire soon or has expired, refresh it
+      console.log("⚠️  Token will expire soon or expired, refreshing...");
+      console.log("Current time:", new Date(now).toLocaleString());
+      console.log(
+        "Token expires:",
+        new Date(token.accessTokenExpires).toLocaleString(),
+      );
+
       return refreshAccessToken(token);
     },
 

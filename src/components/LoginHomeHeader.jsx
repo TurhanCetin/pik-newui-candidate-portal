@@ -2,8 +2,9 @@ import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/router";
-import { signOut } from "next-auth/react";
+import { signOut, useSession } from "next-auth/react";
 import { useSelector } from "react-redux";
+import api from "@/lib/axios";
 import axios from "axios";
 import {
   FiLogOut,
@@ -21,10 +22,28 @@ import lightLogo from "../../public/Pikonline_light_logo.png";
 const LoginHomeHeader = ({ user }) => {
   const router = useRouter();
   const { settings } = useSelector((state) => state.portal);
+  const { data: session } = useSession();
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [candidateData, setCandidateData] = useState(null);
+  const [imageError, setImageError] = useState(false);
   const menuRef = useRef(null);
+
+  useEffect(() => {
+    const fetchCandidateData = async () => {
+      if (!session?.user?.id) return;
+      try {
+        const response = await api.get("/organization/GetCandidateById", {
+          params: { userId: session.user.id },
+        });
+        setCandidateData(response.data);
+      } catch (error) {
+        console.error("Candidate data fetch failed:", error);
+      }
+    };
+    fetchCandidateData();
+  }, [session]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -57,7 +76,7 @@ const LoginHomeHeader = ({ user }) => {
   const navItems = [
     { label: "Ana Sayfa", href: "/loginhome", icon: FiHome },
     { label: "İlanlar", href: "/adverts", icon: FiBriefcase },
-    { label: "Benim Sayfam", href: "/profile", icon: FiUser },
+    { label: "Benim Sayfam", href: "/mypages", icon: FiUser },
   ];
 
   const isActive = (path) => router.pathname === path;
@@ -132,12 +151,28 @@ const LoginHomeHeader = ({ user }) => {
               `}
             >
               <div className="flex items-center gap-2 text-left">
-                <div className="w-7 h-7 rounded-full bg-white text-pikRed flex items-center justify-center shadow-sm shrink-0 font-bold text-xs">
-                  {user?.name?.[0] || <FiUser size={14} />}
-                </div>
+                {candidateData?.image && !imageError ? (
+                  <Image
+                    src={candidateData.image}
+                    alt="Profile"
+                    width={28}
+                    height={28}
+                    className="rounded-full object-cover shadow-sm shrink-0"
+                    onError={() => setImageError(true)}
+                  />
+                ) : (
+                  <div className="w-7 h-7 rounded-full bg-white text-pikRed flex items-center justify-center shadow-sm shrink-0 font-bold text-xs">
+                    {session?.user?.name?.[0] || user?.name?.[0] || (
+                      <FiUser size={14} />
+                    )}
+                  </div>
+                )}
                 <div className="hidden md:flex flex-col items-start">
                   <span className="text-xs font-bold leading-tight max-w-30 truncate">
-                    {user?.displayName || user?.name || "Kullanıcı"}
+                    {session?.user?.name ||
+                      user?.displayName ||
+                      user?.name ||
+                      "Kullanıcı"}
                   </span>
                 </div>
                 <FiChevronDown
@@ -179,9 +214,9 @@ const LoginHomeHeader = ({ user }) => {
                   onClick={handleLogout}
                   variant="ghost"
                   size="sm"
+                  icon={FiLogOut}
                   className="w-full justify-start text-red-500 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 font-medium text-xs px-3 py-2 rounded-lg"
                 >
-                  <FiLogOut className="mr-2 text-sm" />
                   Çıkış Yap
                 </Button>
               </div>

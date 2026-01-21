@@ -9,7 +9,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    await api.post(
+    const res = await api.post(
       "/account/Logout",
       {
         refreshToken: token.refreshToken,
@@ -18,14 +18,16 @@ export default async function handler(req, res) {
         headers: {
           Authorization: `Bearer ${token.accessToken}`,
         },
-      }
+      },
     );
+
+    console.log(res);
 
     return res.status(200).json({ success: true });
   } catch (error) {
     console.error(
       "Backend Logout Error:",
-      error.response?.data || error.message
+      error.response?.data || error.message,
     );
     return res.status(200).json({ success: true });
   }

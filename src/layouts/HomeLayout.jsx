@@ -1,12 +1,15 @@
+import { useSession } from "next-auth/react";
 import HomeHeader from "@/components/HomeHeader";
+import LoginHomeHeader from "@/components/LoginHomeHeader";
 import { useSelector } from "react-redux";
 
 const HomeLayout = ({ children }) => {
+  const { data: session } = useSession();
   const { settings } = useSelector((state) => state.portal);
 
   return (
     <div className="h-screen flex flex-col overflow-hidden">
-      <HomeHeader />
+      {session ? <LoginHomeHeader /> : <HomeHeader />}
       <div
         style={{
           backgroundImage: settings?.portalWelcome

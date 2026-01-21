@@ -26,12 +26,13 @@ const Options = () => {
     );
   }
 
-  const activeClass = "bg-pikPrimary text-white shadow-md shadow-pikPrimary/30 scale-105";
-  const inactiveClass = "text-pikGrayDark hover:bg-pikBlack/5 dark:text-pikWhite dark:hover:bg-pikWhite/10";
+  const activeClass =
+    "bg-pikPrimary text-white shadow-md shadow-pikPrimary/30 scale-105";
+  const inactiveClass =
+    "text-pikGrayDark hover:bg-pikBlack/5 dark:text-pikWhite dark:hover:bg-pikWhite/10";
 
   return (
     <div className="flex items-center gap-2 rounded-full border border-pikBorder bg-pikWhite p-1 dark:border-pikGrayDarkAlt/30 dark:bg-pikGrayDark backdrop-blur-sm transition-colors duration-300">
-      
       <Button
         onClick={toggleLanguage}
         variant="ghost"
@@ -46,7 +47,6 @@ const Options = () => {
       <div className="h-5 w-px bg-pikBorder dark:bg-pikGrayDarkAlt/50 mx-1"></div>
 
       <div className="flex items-center gap-1">
-        
         <Button
           onClick={() => setTheme("light")}
           variant="ghost"

@@ -1,9 +1,16 @@
 import { useSelector } from "react-redux";
+import { getSession } from "next-auth/react";
 import HomeLayout from "@/layouts/HomeLayout";
 import Button from "@/components/ui/Button";
 
 const Home = () => {
-  const { settings, adverts } = useSelector((state) => state.portal);
+  const { settings } = useSelector((state) => state.portal);
+  const reduxAdverts = useSelector((state) => state.portal.adverts);
+
+  if (!settings) return null;
+
+  // Login olmayan kullanıcılar için Redux'taki adverts kullanılıyor
+  const adverts = reduxAdverts || { data: [], totalElements: 0 };
 
   const formatDate = (dateString) => {
     if (!dateString) return "";
@@ -11,7 +18,7 @@ const Home = () => {
     return new Intl.DateTimeFormat("tr-TR").format(date);
   };
 
-  if (!settings || !adverts) return null;
+  if (!settings) return null;
 
   return (
     <HomeLayout>
@@ -65,36 +72,56 @@ const Home = () => {
               </div>
 
               <div className="space-y-3">
-                {adverts.data?.slice(0, 4).map((item) => (
-                  <div
-                    key={item.advertId}
-                    className="group flex items-center justify-between p-3 min-h-18 h-18 bg-pikLightAlt dark:bg-pikDark rounded-xl border border-transparent hover:border-pikSuccess/30 transition-all overflow-hidden"
-                  >
-                    <div className="flex-1 pr-3 min-w-0 flex flex-col justify-center">
-                      <p
-                        className="font-bold text-xs lg:text-sm text-pikGrayDark dark:text-pikWhite group-hover:text-pikSuccess transition-colors leading-tight line-clamp-2"
-                        title={item.advertTitle}
-                      >
-                        {item.advertTitle}
-                      </p>
-                      <p className="text-[10px] font-medium text-pikBody mt-1 uppercase">
-                        {formatDate(item.insertDateTime)}
-                      </p>
-                    </div>
-
-                    <Button
-                      href={`/jobs/${item.accessKey}`}
-                      variant="ghost"
-                      className="text-pikSuccess bg-pikSuccess/5 hover:bg-pikSuccess hover:text-pikWhite text-[10px] h-7 px-3 shrink-0"
+                {loading ? (
+                  // Loading skeleton
+                  [...Array(4)].map((_, i) => (
+                    <div
+                      key={i}
+                      className="flex items-center justify-between p-3 min-h-18 h-18 bg-pikLightAlt dark:bg-pikDark rounded-xl animate-pulse"
                     >
-                      İncele
-                    </Button>
-                  </div>
-                ))}
+                      <div className="flex-1 pr-3">
+                        <div className="h-4 bg-gray-300 dark:bg-gray-600 rounded w-3/4 mb-2"></div>
+                        <div className="h-3 bg-gray-300 dark:bg-gray-600 rounded w-1/4"></div>
+                      </div>
+                      <div className="h-7 w-16 bg-gray-300 dark:bg-gray-600 rounded"></div>
+                    </div>
+                  ))
+                ) : adverts.data?.length > 0 ? (
+                  adverts.data.slice(0, 4).map((item) => (
+                    <div
+                      key={item.advertId}
+                      className="group flex items-center justify-between p-3 min-h-18 h-18 bg-pikLightAlt dark:bg-pikDark rounded-xl border border-transparent hover:border-pikSuccess/30 transition-all overflow-hidden"
+                    >
+                      <div className="flex-1 pr-3 min-w-0 flex flex-col justify-center">
+                        <p
+                          className="font-bold text-xs lg:text-sm text-pikGrayDark dark:text-pikWhite group-hover:text-pikSuccess transition-colors leading-tight line-clamp-2"
+                          title={item.advertTitle}
+                        >
+                          {item.advertTitle}
+                        </p>
+                        <p className="text-[10px] font-medium text-pikBody mt-1 uppercase">
+                          {formatDate(item.insertDateTime)}
+                        </p>
+                      </div>
+
+                      <Button
+                        href={`/adverts/${item.advertId}`}
+                        variant="ghost"
+                        className="text-pikSuccess bg-pikSuccess/5 hover:bg-pikSuccess hover:text-pikWhite text-[10px] h-7 px-3 shrink-0"
+                      >
+                        İncele
+                      </Button>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-center text-gray-500 dark:text-gray-400 py-8 text-sm">
+                    Henüz ilan bulunmamaktadır.
+                  </p>
+                )}
               </div>
 
               <Button
-                href="/jobs"
+                href="/adverts"
                 variant="primary"
                 className="w-full mt-5 py-2 bg-pikSuccess hover:bg-pikSuccess/90 rounded-2xl font-bold"
               >
@@ -107,5 +134,23 @@ const Home = () => {
     </HomeLayout>
   );
 };
+
+export async function getServerSideProps(context) {
+  const session = await getSession(context);
+
+  // If user is logged in, redirect to loginhome
+  if (session) {
+    return {
+      redirect: {
+        destination: "/loginhome",
+        permanent: false,
+      },
+    };
+  }
+
+  return {
+    props: {},
+  };
+}
 
 export default Home;

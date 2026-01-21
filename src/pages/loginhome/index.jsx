@@ -1,18 +1,9 @@
 import { useState, useEffect } from "react";
-import { useSession } from "next-auth/react";
-import Link from "next/link";
-import Image from "next/image";
+import { useSession, getSession } from "next-auth/react";
 import { useSelector } from "react-redux";
-import {
-  FiCalendar,
-  FiBriefcase,
-  FiX,
-  FiMapPin,
-  FiPhone,
-  FiMail,
-} from "react-icons/fi";
-
-import LoginHomeLayout from "@/layouts/LoginHomeLayout";
+import { FiPhone, FiMapPin, FiMail, FiX } from "react-icons/fi";
+import HomeLayout from "@/layouts/HomeLayout";
+import Button from "@/components/ui/Button";
 import api from "@/lib/axios";
 
 const LoginHome = () => {
@@ -20,8 +11,7 @@ const LoginHome = () => {
   const { settings } = useSelector((state) => state.portal);
 
   const [candidateData, setCandidateData] = useState(null);
-  const [adverts, setAdverts] = useState([]);
-  const [loadingAdverts, setLoadingAdverts] = useState(true);
+  const [adverts, setAdverts] = useState(null);
   const [isContactDrawerOpen, setIsContactDrawerOpen] = useState(false);
 
   useEffect(() => {
@@ -41,42 +31,32 @@ const LoginHome = () => {
 
   useEffect(() => {
     const fetchAdverts = async () => {
-      if (!session?.user?.id) return;
+      if (!session?.user?.customerId) return;
       try {
-        const response = await api.get("/Advert/GetAdvertPagedDataUser", {
+        const response = await api.get("/Advert/GetAdvertPagedData", {
           params: {
             pageIndex: 0,
             pageSize: 6,
             search: "",
             orderType: 1,
-            customerId: session.user.customerId || 8,
-            userId: session.user.id,
+            order: undefined,
+            customerId: session.user.customerId,
             advertGroupId: 0,
             locationId: 0,
           },
         });
-
-        const rawData = response.data;
-        const dataList = Array.isArray(rawData)
-          ? rawData
-          : rawData?.data || rawData?.items || [];
-        setAdverts(dataList);
+        setAdverts(response.data);
       } catch (error) {
         console.error("İlanlar alınamadı:", error);
-      } finally {
-        setLoadingAdverts(false);
       }
     };
     fetchAdverts();
-  }, [session]);
+  }, [session?.user?.customerId]);
 
-  const formatShortDate = (dateString) => {
-    if (!dateString) return "-";
-    return new Date(dateString).toLocaleDateString("tr-TR", {
-      day: "numeric",
-      month: "numeric",
-      year: "numeric",
-    });
+  const formatDate = (dateString) => {
+    if (!dateString) return "";
+    const date = new Date(dateString);
+    return new Intl.DateTimeFormat("tr-TR").format(date);
   };
 
   const handleBackdropClick = (e) => {
@@ -88,173 +68,122 @@ const LoginHome = () => {
   if (!settings) return null;
 
   return (
-    <LoginHomeLayout title="Ana Sayfa">
-      {/* --- ARKA PLAN GÖRSELİ --- */}
+    <HomeLayout>
+      {/* Background Image - portalInsidePage */}
       {settings?.portalInsidePage && (
-        <div className="absolute top-0 left-0 w-full h-150 z-0 pointer-events-none overflow-hidden">
-          <Image
-            src={settings.portalInsidePage}
-            alt="Background"
-            fill
-            className="object-cover object-top"
-            priority
-          />
+        <div
+          className="absolute top-0 left-0 w-full h-150 z-0 pointer-events-none overflow-hidden"
+          style={{
+            backgroundImage: `url(${settings.portalInsidePage})`,
+            backgroundSize: "cover",
+            backgroundPosition: "top center",
+            backgroundRepeat: "no-repeat",
+          }}
+        >
           <div className="absolute inset-0 bg-linear-to-b from-transparent to-gray-50/10 dark:to-pikDarkAlt/10"></div>
         </div>
       )}
 
-      {/* --- ANA İÇERİK --- */}
-      <div className="relative z-10 flex flex-col pt-28 pb-10">
-        {/* GENİŞLİK VE BOŞLUK DÜZENLEMESİ (Rossmann Tarzı) */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 w-full max-w-350 mx-auto px-4 sm:px-6 lg:px-8">
-          {/* --- SOL KOLON --- */}
-          <div className="lg:col-span-2 space-y-6">
-            {/* WELCOME CARD */}
-            <div className="relative overflow-hidden rounded-2xl shadow-lg group h-65 flex flex-col justify-center transition-all hover:shadow-xl bg-white dark:bg-pikGrayDark border border-gray-200 dark:border-white/5">
-              <div className="absolute inset-0 z-0">
-                {settings.portalImageWelcome ? (
-                  <Image
-                    src={settings.portalImageWelcome}
-                    alt="Portal Welcome"
-                    fill
-                    className="object-cover transition-transform duration-700 group-hover:scale-105 opacity-90 dark:opacity-80"
-                    priority
-                  />
-                ) : (
-                  <div className="w-full h-full bg-linear-to-r from-gray-100 to-gray-50 dark:from-pikGrayDark dark:to-pikDarkAlt"></div>
-                )}
-                <div className="absolute inset-0 bg-black/5 dark:bg-black/20"></div>
-              </div>
-
-              <div className="relative z-10 p-8 w-full max-w-3xl">
-                <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white mb-3 leading-tight drop-shadow-sm">
+      <main className="max-w-360 mx-auto pt-40 px-4 lg:px-6 pb-20 relative z-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          <div className="lg:col-span-8 space-y-8">
+            <div
+              className="rounded-3xl relative overflow-hidden min-h-45 flex"
+              style={{
+                backgroundImage: `url(${settings.portalImageWelcome})`,
+                backgroundSize: "cover",
+                backgroundPosition: "center",
+              }}
+            >
+              <div className="flex-1 p-10 flex flex-col justify-center z-10">
+                <h1 className="text-2xl font-extrabold text-pikGrayDark tracking-tight">
                   {settings.welcomePortal || "Portalımıza Hoş Geldiniz"}
                 </h1>
-                <p className="text-lg font-medium text-gray-700 dark:text-gray-200 mb-4 flex items-center gap-3">
-                  <span className="w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse ring-2 ring-white/30 dark:ring-white/10"></span>
-                  {candidateData?.displayName || session?.user?.name
-                    ? candidateData?.displayName || session?.user?.name
-                    : "Sayın Adayımız"}
+                <p className="text-pikBlue text-lg font-semibold mt-3 uppercase tracking-widest">
+                  {candidateData?.displayName ||
+                    session?.user?.name ||
+                    settings.entryDescription}
                 </p>
-                {settings.entryDescription && (
-                  <div className="text-base font-medium text-gray-800 dark:text-white/90 line-clamp-2 max-w-2xl">
-                    {settings.entryDescription}
-                  </div>
-                )}
               </div>
             </div>
 
-            {(settings.portalPromotion || settings.companyIntroduction) && (
-              <div className="relative overflow-hidden rounded-2xl shadow-lg h-65 flex items-center transition-all hover:shadow-xl bg-white dark:bg-pikGrayDark border border-gray-200 dark:border-white/5">
-                <div className="absolute inset-0 z-0">
-                  {settings.portalPromotion ? (
-                    <Image
-                      src={settings.portalPromotion}
-                      alt="Promotion"
-                      fill
-                      className="object-cover opacity-100"
-                    />
-                  ) : // Görsel yoksa, arka plan rengi devreye girer (bg-white dark:bg-pikGrayDark)
-                  null}
-                  {/* Metinlerin okunurluğu için görsel varsa bir katman ekleyelim */}
-                  {settings.portalPromotion && (
-                    <div className="absolute inset-0 bg-black/10 dark:bg-black/30"></div>
-                  )}
-                </div>
-
-                <div className="relative z-10 p-8 w-full text-gray-900 dark:text-white">
-                  <h2 className="text-3xl font-bold mb-4 border-l-4 border-gray-800 dark:border-white pl-4 drop-shadow-sm">
-                    Büyük Tanıtım
-                  </h2>
-                  {settings.companyIntroduction && (
-                    <div
-                      className="text-base font-medium text-gray-800 dark:text-white/95 line-clamp-4 max-w-2xl leading-relaxed drop-shadow-sm"
-                      dangerouslySetInnerHTML={{
-                        __html: settings.companyIntroduction,
-                      }}
-                    />
-                  )}
-                </div>
-              </div>
-            )}
+            <div
+              className="bg-pikLight dark:bg-pikDark rounded-3xl p-10 min-h-75 text-pikDark dark:text-pikLight shadow-xl relative overflow-hidden flex flex-col justify-center"
+              style={{
+                backgroundImage: settings.portalPromotion
+                  ? `url(${settings.portalPromotion})`
+                  : "none",
+                backgroundSize: "cover",
+                backgroundPosition: "center",
+                backgroundBlendMode: "overlay",
+              }}
+              dangerouslySetInnerHTML={{
+                __html: settings.companyIntroduction,
+              }}
+            />
           </div>
 
-          {/* --- SAĞ KOLON (Açık Pozisyonlar) --- */}
-          <div className="lg:col-span-1">
-            <div
-              id="open-positions"
-              className="bg-white dark:bg-pikGrayDark rounded-2xl shadow-xl h-full min-h-135 flex flex-col transition-all hover:shadow-2xl border border-gray-200 dark:border-white/5"
-            >
-              {/* Başlık kısmı daha sadeleştirildi */}
-              <div className="p-6 border-b border-gray-200 dark:border-white/10">
-                <h3 className="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-3">
-                  <FiBriefcase className="text-[#50CD89] text-2xl" />
+          <div className="lg:col-span-4">
+            <div className="bg-pikWhite dark:bg-pikDarkAlt rounded-3xl shadow-xl border border-pikBorder dark:border-pikGrayDarkAlt/20 p-8 sticky top-24">
+              <div className="flex items-center justify-between mb-8">
+                <h3 className="text-md font-bold text-pikGrayDark dark:text-pikWhite flex items-center gap-3">
+                  <span className="w-1.5 h-8 bg-pikSuccess rounded-full" />
                   Açık Pozisyonlar
                 </h3>
+                <span className="bg-pikSuccess/10 text-pikSuccess text-md font-bold px-2.5 py-1 rounded-full">
+                  {adverts?.totalElements || adverts?.data?.length || 0} İlan
+                </span>
               </div>
 
-              <div className="p-6 flex-1 overflow-y-auto custom-scrollbar">
-                {loadingAdverts ? (
-                  [1, 2, 3].map((i) => (
-                    <div key={i} className="animate-pulse mb-6">
-                      <div className="h-5 bg-gray-200 dark:bg-white/10 rounded w-1/3 mb-2"></div>
-                      <div className="h-4 bg-gray-200 dark:bg-white/10 rounded w-1/4"></div>
-                    </div>
-                  ))
-                ) : adverts && adverts.length > 0 ? (
-                  <div className="space-y-4">
-                    {adverts.map((advert) => (
-                      <Link
-                        key={advert.advertId}
-                        href={`/adverts/${advert.slug || advert.advertId}`}
-                        className="block"
+              <div className="space-y-3">
+                {!adverts
+                  ? Array.from({ length: 4 }).map((_, i) => (
+                      <div
+                        key={i}
+                        className="h-18 bg-pikLightAlt dark:bg-pikDark rounded-xl animate-pulse"
+                      />
+                    ))
+                  : (adverts?.data || adverts)?.slice(0, 4).map((item) => (
+                      <div
+                        key={item.advertId}
+                        className="group flex items-center justify-between p-3 min-h-18 h-18 bg-pikLightAlt dark:bg-pikDark rounded-xl border border-transparent hover:border-pikSuccess/30 transition-all overflow-hidden"
                       >
-                        <div className="flex items-center justify-between group cursor-pointer p-4 rounded-xl bg-gray-50 dark:bg-white/5 hover:bg-gray-100 dark:hover:bg-white/10 transition-all border border-gray-200 dark:border-white/5 hover:border-[#50CD89]/30 shadow-sm">
-                          <div className="flex items-start gap-5 pl-0">
-                            <div className="w-1.5 h-12 bg-[#50CD89] rounded-full shrink-0 group-hover:scale-y-110 transition-all shadow-[0_0_8px_#50CD89/40]"></div>
-                            <div>
-                              <h4 className="font-bold text-base text-gray-900 dark:text-white group-hover:text-[#50CD89] transition-colors line-clamp-2">
-                                {advert.advertTitle || advert.positionName}
-                              </h4>
-                              <span className="text-sm text-gray-500 dark:text-gray-400 mt-1.5 flex items-center gap-1.5 font-medium">
-                                <FiCalendar size={14} />
-                                {formatShortDate(
-                                  advert.lastDate || advert.releaseDate
-                                )}
-                              </span>
-                            </div>
-                          </div>
-                          <span className="px-4 py-2 rounded-lg bg-[#E8FFF3] dark:bg-[#50CD89]/10 text-[#50CD89] text-sm font-bold group-hover:bg-[#50CD89] group-hover:text-white transition-all shadow-sm shrink-0 ml-4">
-                            İncele
-                          </span>
+                        <div className="flex-1 pr-3 min-w-0 flex flex-col justify-center">
+                          <p
+                            className="font-bold text-xs lg:text-sm text-pikGrayDark dark:text-pikWhite group-hover:text-pikSuccess transition-colors leading-tight line-clamp-2"
+                            title={item.advertTitle}
+                          >
+                            {item.advertTitle}
+                          </p>
+                          <p className="text-[10px] font-medium text-pikBody mt-1 uppercase">
+                            {formatDate(item.insertDateTime)}
+                          </p>
                         </div>
-                      </Link>
+
+                        <Button
+                          href={`/adverts/${item.advertId}`}
+                          variant="ghost"
+                          className="text-pikSuccess bg-pikSuccess/5 hover:bg-pikSuccess hover:text-pikWhite text-[10px] h-7 px-3 shrink-0"
+                        >
+                          İncele
+                        </Button>
+                      </div>
                     ))}
-                  </div>
-                ) : (
-                  <div className="text-center py-24 text-gray-400 dark:text-gray-500">
-                    <FiBriefcase className="mx-auto text-5xl mb-4 opacity-30" />
-                    <p className="text-base font-medium">
-                      Şu an aktif ilan bulunmamaktadır.
-                    </p>
-                  </div>
-                )}
               </div>
 
-              {!loadingAdverts && adverts.length > 0 && (
-                <div className="p-6 border-t border-gray-200 dark:border-white/10 text-right">
-                  <Link href="/adverts">
-                    <button className="bg-[#50CD89] hover:bg-[#47B579] text-white text-base font-bold py-3 px-8 rounded-xl transition-all shadow-md hover:shadow-lg transform hover:-translate-y-0.5 hover:ring-2 hover:ring-[#50CD89]/30">
-                      Tümünü Gör
-                    </button>
-                  </Link>
-                </div>
-              )}
+              <Button
+                href="/adverts"
+                variant="primary"
+                className="w-full mt-5 py-2 bg-pikSuccess hover:bg-pikSuccess/90 rounded-2xl font-bold"
+              >
+                Tümünü Gör
+              </Button>
             </div>
           </div>
         </div>
-      </div>
+      </main>
 
+      {/* Contact Button */}
       <button
         onClick={() => setIsContactDrawerOpen(true)}
         className="fixed bottom-1/2 right-0 translate-y-1/2 bg-white dark:bg-pikDark text-gray-600 dark:text-white 
@@ -269,7 +198,7 @@ const LoginHome = () => {
         </span>
       </button>
 
-      {/* --- DRAWER --- */}
+      {/* Contact Drawer */}
       <div
         onClick={handleBackdropClick}
         className={`fixed inset-0 bg-black/40 z-999 transition-opacity duration-300 backdrop-blur-sm ${
@@ -284,7 +213,7 @@ const LoginHome = () => {
         >
           <div className="flex items-center justify-between p-6 border-b border-gray-100 dark:border-white/5 bg-gray-50/50 dark:bg-white/5">
             <h2 className="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-              <FiPhone className="text-[#50CD89]" /> İletişim
+              <FiPhone className="text-pikSuccess" /> İletişim
             </h2>
             <button
               onClick={() => setIsContactDrawerOpen(false)}
@@ -296,8 +225,8 @@ const LoginHome = () => {
 
           <div className="p-6 space-y-4 overflow-y-auto h-[calc(100%-80px)] bg-gray-50/30 dark:bg-black/20">
             {settings?.contactUs && (
-              <div className="bg-white dark:bg-pikGrayDark rounded-2xl p-8 flex flex-col items-center justify-center text-center shadow-sm border border-gray-100 dark:border-white/5 hover:border-[#50CD89]/30 transition-colors group">
-                <div className="p-4 bg-[#F1FAFF] dark:bg-[#50CD89]/10 rounded-full text-[#3E97FF] dark:text-[#50CD89] mb-3 group-hover:scale-110 transition-transform">
+              <div className="bg-white dark:bg-pikGrayDark rounded-2xl p-8 flex flex-col items-center justify-center text-center shadow-sm border border-gray-100 dark:border-white/5 hover:border-pikSuccess/30 transition-colors group">
+                <div className="p-4 bg-pikSuccess/10 rounded-full text-pikSuccess mb-3 group-hover:scale-110 transition-transform">
                   <FiPhone size={28} />
                 </div>
                 <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">
@@ -305,7 +234,7 @@ const LoginHome = () => {
                 </h3>
                 <a
                   href={`tel:${settings.contactUs}`}
-                  className="text-xl text-[#3E97FF] dark:text-[#50CD89] hover:underline font-bold"
+                  className="text-xl text-pikSuccess hover:underline font-bold"
                 >
                   {settings.contactUs}
                 </a>
@@ -313,7 +242,7 @@ const LoginHome = () => {
             )}
 
             {settings?.address && (
-              <div className="bg-white dark:bg-pikGrayDark rounded-2xl p-8 flex flex-col items-center justify-center text-center shadow-sm border border-gray-100 dark:border-white/5 hover:border-[#50CD89]/30 transition-colors group">
+              <div className="bg-white dark:bg-pikGrayDark rounded-2xl p-8 flex flex-col items-center justify-center text-center shadow-sm border border-gray-100 dark:border-white/5 hover:border-pikSuccess/30 transition-colors group">
                 <div className="p-4 bg-orange-50 dark:bg-orange-500/10 rounded-full text-orange-500 mb-3 group-hover:scale-110 transition-transform">
                   <FiMapPin size={28} />
                 </div>
@@ -327,7 +256,7 @@ const LoginHome = () => {
             )}
 
             {settings?.email && (
-              <div className="bg-white dark:bg-pikGrayDark rounded-2xl p-8 flex flex-col items-center justify-center text-center shadow-sm border border-gray-100 dark:border-white/5 hover:border-[#50CD89]/30 transition-colors group">
+              <div className="bg-white dark:bg-pikGrayDark rounded-2xl p-8 flex flex-col items-center justify-center text-center shadow-sm border border-gray-100 dark:border-white/5 hover:border-pikSuccess/30 transition-colors group">
                 <div className="p-4 bg-purple-50 dark:bg-purple-500/10 rounded-full text-purple-500 mb-3 group-hover:scale-110 transition-transform">
                   <FiMail size={28} />
                 </div>
@@ -336,7 +265,7 @@ const LoginHome = () => {
                 </h3>
                 <a
                   href={`mailto:${settings.email}`}
-                  className="text-gray-500 dark:text-gray-400 hover:text-[#3E97FF] font-medium text-lg"
+                  className="text-gray-500 dark:text-gray-400 hover:text-pikSuccess font-medium text-lg"
                 >
                   {settings.email}
                 </a>
@@ -351,8 +280,25 @@ const LoginHome = () => {
           </div>
         </div>
       </div>
-    </LoginHomeLayout>
+    </HomeLayout>
   );
 };
+
+export async function getServerSideProps(context) {
+  const session = await getSession(context);
+
+  if (!session) {
+    return {
+      redirect: {
+        destination: "/home",
+        permanent: false,
+      },
+    };
+  }
+
+  return {
+    props: {},
+  };
+}
 
 export default LoginHome;
